@@ -4,6 +4,15 @@
 # Validates all services and reports status.
 # =============================================================================
 set -euo pipefail
+cd "$(dirname "$0")"
+lab_port() {
+  local key=$1 fallback=$2
+  local port=${!key:-}
+  if [[ -z "$port" && -f .env ]]; then
+    port=$(awk -F= -v name="$key" '$1==name {print $2}' .env)
+  fi
+  printf '%s' "${port:-$fallback}"
+}
 
 C_RESET='\033[0m'; C_BOLD='\033[1m'
 C_GREEN='\033[0;32m'; C_RED='\033[0;31m'; C_YELLOW='\033[1;33m'
@@ -19,7 +28,7 @@ http_check() {
   local name="$1" url="$2" expected="${3:-200}"
   local code
   code=$(curl -sk -o /dev/null -w "%{http_code}" --max-time 5 "$url" 2>/dev/null || echo "000")
-  if [[ "$code" == "$expected" || "$code" == "200" || "$code" == "302" || "$code" == "301" || "$code" == "401" ]]; then
+  if [[ "$code" == "$expected" || "$code" == "200" || "$code" == "302" || "$code" == "307" || "$code" == "301" || "$code" == "401" ]]; then
     pass "$name" "HTTP $code — $url"
   else
     fail "$name" "HTTP $code (expected $expected) — $url"
@@ -78,14 +87,20 @@ fi
 container_check "OpenSearch Node 1" "opensearch-node1"
 container_check "OpenSearch Node 2" "opensearch-node2"
 http_check      "OpenSearch Dashboards" "http://localhost:5601"
+container_check "Zeek" "zeek"
+container_check "Suricata" "suricata"
 container_check "Vector Pipeline" "vector"
 
 echo
 echo -e "  ${C_BOLD}Security Tools${C_RESET}"
-http_check      "DFIR-IRIS"    "https://localhost:8443"
-http_check      "MISP"         "http://localhost:8080"
+http_check      "DFIR-IRIS"    "http://localhost:$(lab_port IRIS_PORT 8000)"
+http_check      "MISP"         "http://localhost:$(lab_port MISP_PORT 8081)"
 http_check      "Velociraptor" "https://localhost:8889"
-http_check      "StackStorm"   "http://localhost:9101"
+if docker compose --profile soar ps -aq stackstorm | grep -q .; then
+  http_check "StackStorm" "http://localhost:$(lab_port ST2_API_PORT 9101)/v1/actions" 403
+else
+  echo "StackStorm integration is not deployed"
+fi
 container_check "ElastAlert2"  "elastalert2"
 
 echo

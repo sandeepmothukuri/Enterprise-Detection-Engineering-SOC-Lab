@@ -14,7 +14,7 @@ log() { echo -e "${CYAN}[SOC-AGENT]${NC} $1"; }
 ok()  { echo -e "${GREEN}  ✅ $1${NC}"; }
 err() { echo -e "${RED}  ❌ $1${NC}"; exit 1; }
 
-[[ $EUID -ne 0 ]] && err "Run as root: sudo $0 $@"
+[[ $EUID -ne 0 ]] && err "Run as root: sudo $0 $*"
 
 echo ""
 echo -e "${CYAN}╔══════════════════════════════════════════════════════╗${NC}"

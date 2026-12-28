@@ -23,6 +23,20 @@ jobs:
         run: |
           pip install pyyaml jsonschema --break-system-packages 2>/dev/null || pip install pyyaml jsonschema
 
+      - name: Check Python names and shell syntax
+        run: |
+          python -m pip install ruff==0.16.7
+          ruff check --isolated --select F821,F823,F811 .
+          git ls-files -z '*.sh' | xargs -0 -n 1 bash -n
+          if git grep -nE '^(<<<<<<< |>>>>>>> )'; then
+            exit 1
+          fi
+
+      - name: Test alert broadcasting
+        run: |
+          python -m pip install -r ws-streamer/requirements.txt
+          python -m unittest discover -s ws-streamer
+
       - name: Validate Sigma rules (YAML syntax)
         run: |
           echo "Validating Sigma rules..."
@@ -54,7 +68,7 @@ jobs:
 
       - name: Validate docker-compose
         run: |
-          docker compose config --quiet && echo "  ✅ docker-compose.yml valid"
+          docker compose --env-file .env.example config --quiet && echo "  ✅ docker-compose.yml valid"
 
       - name: Validate Vector config
         run: |
