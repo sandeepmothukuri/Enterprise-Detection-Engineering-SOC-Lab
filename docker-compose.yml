@@ -227,7 +227,7 @@ services:
   stackstorm:
     profiles: ["soar"]
     # A configured deployment image must run its own foreground services.
-    image: ${ST2_IMAGE:-local/stackstorm-configured:latest}
+    image: ${ST2_IMAGE:-localhost/stackstorm-configured:3.8.1}
     container_name: soc-stackstorm
     hostname: stackstorm
     healthcheck:
