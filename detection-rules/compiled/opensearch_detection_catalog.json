@@ -2,7 +2,7 @@
   "total_rules": 13,
   "rules": [
     {
-      "id": "e6h0f4g7-8d5c-6e2h-f0g5-6i2h5d0g7e3h",
+      "id": "8fce83e6-de20-4f42-9065-6d4eda239f17",
       "title": "LSASS Memory Access \u2014 Credential Dumping",
       "status": "production",
       "severity": "critical",
@@ -71,7 +71,7 @@
       "source_file": "detection-rules/sigma/credential-access/T1003.001_lsass_dump.yml"
     },
     {
-      "id": "f7i1g5h8-9e6d-7f3i-g1h6-7j3i6e1h8f4i",
+      "id": "c1ce7374-88d6-4db0-8052-7fb107ef44eb",
       "title": "Brute Force Authentication Attack",
       "status": "production",
       "severity": "high",
@@ -98,7 +98,7 @@
       "source_file": "detection-rules/sigma/credential-access/T1110_brute_force.yml"
     },
     {
-      "id": "g8j2h6i9-0f7e-8g4j-h2i7-8k4j7f2i9g5j",
+      "id": "8a2b4b57-7da5-47f8-8c0f-da2da022b542",
       "title": "LLMNR/NBT-NS Poisoning \u2014 Responder Activity",
       "status": "production",
       "severity": "medium",
@@ -140,7 +140,7 @@
       "source_file": "detection-rules/sigma/credential-access/T1557_llmnr_poison.yml"
     },
     {
-      "id": "j1m5k9l2-3i0h-1j7m-k5l0-1n7m0i5l2j8m",
+      "id": "518deae4-616d-4a27-89b6-fa4b7ed6e0cd",
       "title": "Windows Defender Disabled",
       "status": "production",
       "severity": "high",
@@ -194,7 +194,7 @@
       "source_file": "detection-rules/sigma/defense-evasion/T1562.001_defender_disable.yml"
     },
     {
-      "id": "k2n6l0m3-4j1i-2k8n-l6m1-2o8n1j6m3k9n",
+      "id": "a8683b6f-0034-4f61-b2e7-b7b4c0898f7c",
       "title": "Network Port Scan (Zeek detection)",
       "status": "production",
       "severity": "medium",
@@ -336,7 +336,7 @@
       "source_file": "detection-rules/sigma/execution/T1059.001_encoded_powershell.yml"
     },
     {
-      "id": "l3o7m1n4-5k2j-3l9o-m7n2-3p9o2k7n4l0o",
+      "id": "30d22a70-772a-4656-820e-26840d1e6a7a",
       "title": "Data Exfiltration via C2 Channel",
       "status": "production",
       "severity": "medium",
@@ -392,7 +392,7 @@
       "source_file": "detection-rules/sigma/exfiltration/T1041_c2_exfil.yml"
     },
     {
-      "id": "h9k3i7j0-1g8f-9h5k-i3j8-9l5k8g3j0h6k",
+      "id": "b3af57e5-e289-4c72-8f61-985cdf7f9417",
       "title": "Lateral Movement via SMB",
       "status": "production",
       "severity": "medium",
@@ -459,7 +459,7 @@
       "source_file": "detection-rules/sigma/lateral-movement/T1021.002_smb_lateral.yml"
     },
     {
-      "id": "i0l4j8k1-2h9g-0i6l-j4k9-0m6l9h4k1i7l",
+      "id": "fcf8a855-09ad-4aa7-aea9-d666ceb95be9",
       "title": "Pass-the-Hash Attack",
       "status": "production",
       "severity": "high",
@@ -510,7 +510,7 @@
       "source_file": "detection-rules/sigma/lateral-movement/T1550.002_pass_the_hash.yml"
     },
     {
-      "id": "m4p8n2o5-6l3k-4m0p-n8o3-4q0p3l8o5m1p",
+      "id": "1bb917e7-018e-408e-94d7-2bc6f9bf1c34",
       "title": "DNS Tunneling / Covert C2 Channel",
       "status": "production",
       "severity": "medium",
@@ -529,7 +529,7 @@
       "source_file": "detection-rules/sigma/network/T1071.004_dns_tunneling.yml"
     },
     {
-      "id": "c4f8d2e5-6b3a-4c0f-d8e3-4g0f3b8e5c1f",
+      "id": "18239ba6-4376-4574-b28a-968beb67be54",
       "title": "Malicious Scheduled Task Creation",
       "status": "production",
       "severity": "high",
@@ -556,7 +556,7 @@
       "source_file": "detection-rules/sigma/persistence/T1053.005_scheduled_task.yml"
     },
     {
-      "id": "d5g9e3f6-7c4b-5d1g-e9f4-5h1g4c9f6d2g",
+      "id": "c1a5a72c-e289-4949-8031-b87e5300302a",
       "title": "Persistence via Registry Run Keys",
       "status": "production",
       "severity": "medium",

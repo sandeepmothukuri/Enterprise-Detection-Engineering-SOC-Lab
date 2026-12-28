@@ -1,5 +1,5 @@
 title: Windows Defender Disabled
-id: j1m5k9l2-3i0h-1j7m-k5l0-1n7m0i5l2j8m
+id: 518deae4-616d-4a27-89b6-fa4b7ed6e0cd
 status: production
 description: Detects attempts to disable Windows Defender real-time protection
 author: SOC Lab
