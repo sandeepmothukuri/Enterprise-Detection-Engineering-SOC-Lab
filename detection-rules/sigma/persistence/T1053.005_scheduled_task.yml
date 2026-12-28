@@ -1,5 +1,5 @@
 title: Malicious Scheduled Task Creation
-id: c4f8d2e5-6b3a-4c0f-d8e3-4g0f3b8e5c1f
+id: 18239ba6-4376-4574-b28a-968beb67be54
 status: production
 description: Detects creation of suspicious scheduled tasks for persistence
 author: SOC Lab

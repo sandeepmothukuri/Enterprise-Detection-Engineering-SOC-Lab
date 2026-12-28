@@ -37,21 +37,26 @@ jobs:
           python -m pip install -r ws-streamer/requirements.txt
           python -m unittest discover -s ws-streamer
 
-      - name: Validate Sigma rules (YAML syntax)
+      - name: Validate Sigma rule structure and unique IDs
         run: |
-          echo "Validating Sigma rules..."
-          find detection-rules/sigma -name "*.yml" -exec python3 -c "
-          import yaml, sys
-          for f in sys.argv[1:]:
-              try:
-                  with open(f) as fh: data = yaml.safe_load(fh)
-                  assert 'title' in data, f'Missing title in {f}'
-                  assert 'detection' in data, f'Missing detection in {f}'
-                  print(f'  ✅ {f}')
-              except Exception as e:
-                  print(f'  ❌ {f}: {e}')
-                  sys.exit(1)
-          " {} +
+          python3 - <<'PY'
+          from pathlib import Path
+          from uuid import UUID
+          import yaml
+
+          seen = set()
+          for path in Path('detection-rules/sigma').rglob('*.yml'):
+              rule = yaml.safe_load(path.read_text(encoding='utf-8'))
+              if not rule.get('title') or not rule.get('detection'):
+                  raise ValueError(f'Missing title or detection in {path}')
+              identifier = UUID(str(rule['id']))
+              if identifier in seen:
+                  raise ValueError(f'Duplicate ID in {path}')
+              seen.add(identifier)
+          if not seen:
+              raise ValueError('No rules found')
+          print(f'Validated {len(seen)} rule IDs')
+          PY
 
       - name: Validate ElastAlert2 rules
         run: |

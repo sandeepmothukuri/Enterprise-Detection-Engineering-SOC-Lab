@@ -1,5 +1,5 @@
 title: Pass-the-Hash Attack
-id: i0l4j8k1-2h9g-0i6l-j4k9-0m6l9h4k1i7l
+id: fcf8a855-09ad-4aa7-aea9-d666ceb95be9
 status: production
 description: Detects pass-the-hash attacks using harvested NTLM hashes
 author: SOC Lab

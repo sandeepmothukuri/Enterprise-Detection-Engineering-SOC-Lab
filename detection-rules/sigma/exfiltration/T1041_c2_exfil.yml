@@ -1,5 +1,5 @@
 title: Data Exfiltration via C2 Channel
-id: l3o7m1n4-5k2j-3l9o-m7n2-3p9o2k7n4l0o
+id: 30d22a70-772a-4656-820e-26840d1e6a7a
 status: production
 description: Detects large outbound data transfers to suspicious external IPs
 author: SOC Lab
