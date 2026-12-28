@@ -4,6 +4,15 @@
 # Deploys all 12 open-source SOC tools via Docker Compose.
 # =============================================================================
 set -euo pipefail
+cd "$(dirname "$0")"
+lab_port() {
+  local key=$1 fallback=$2
+  local port=${!key:-}
+  if [[ -z "$port" && -f .env ]]; then
+    port=$(awk -F= -v name="$key" '$1==name {print $2}' .env)
+  fi
+  printf '%s' "${port:-$fallback}"
+}
 
 # ── Colours ──────────────────────────────────────────────────────────────────
 C_RESET='\033[0m'
@@ -63,31 +72,29 @@ fi
 
 # ── Environment file ──────────────────────────────────────────────────────────
 step "Environment configuration"
+umask 077
+command -v openssl >/dev/null || fail "Install OpenSSL before setup"
 
 if [[ ! -f .env ]]; then
   info "Generating .env from template..."
   cp .env.example .env
 
-  # Auto-generate secure random values
-  sed -i "s/OPENSEARCH_INITIAL_ADMIN_PASSWORD=.*/OPENSEARCH_INITIAL_ADMIN_PASSWORD=$(openssl rand -hex 16)/" .env
-  sed -i "s/IRIS_SECRET_KEY=.*/IRIS_SECRET_KEY=$(openssl rand -hex 32)/" .env
-  sed -i "s/IRIS_DB_PASSWORD=.*/IRIS_DB_PASSWORD=$(openssl rand -hex 16)/" .env
-  sed -i "s/MISP_DB_PASSWORD=.*/MISP_DB_PASSWORD=$(openssl rand -hex 16)/" .env
-  sed -i "s/MISP_MYSQL_ROOT_PASSWORD=.*/MISP_MYSQL_ROOT_PASSWORD=$(openssl rand -hex 16)/" .env
-  sed -i "s/ST2_AUTH_TOKEN=.*/ST2_AUTH_TOKEN=$(openssl rand -hex 20)/" .env
-
+  for key in OPENSEARCH_INITIAL_ADMIN_PASSWORD IRIS_SECURITY_PASSWORD_SALT IRIS_SECRET_KEY IRIS_ADMIN_PASSWORD IRIS_DB_PASSWORD MISP_ADMIN_PASSWORD MISP_DB_PASSWORD MISP_MYSQL_ROOT_PASSWORD ST2_AUTH_TOKEN; do
+    value=$(openssl rand -hex 24)
+    sed -i "s/^${key}=.*/${key}=Lab9_${value}/" .env
+  done
   ok ".env created with generated credentials"
   warn "Review .env and set IRIS_ADMIN_PASSWORD, MISP_ADMIN_PASSWORD, CALDERA_RED_PASS, and CALDERA_BLUE_PASS before use"
 else
   ok ".env already exists"
 fi
 
-# Fail fast if a required credential is blank in .env — compose would interpolate it as an empty string.
-REQUIRED_CREDS=(OPENSEARCH_INITIAL_ADMIN_PASSWORD IRIS_SECRET_KEY IRIS_ADMIN_PASSWORD IRIS_DB_PASSWORD MISP_DB_PASSWORD MISP_ADMIN_PASSWORD ST2_AUTH_TOKEN)
+# Fail fast if a required credential is blank or a placeholder in .env — compose would interpolate it as an empty string.
+REQUIRED_CREDS=(OPENSEARCH_INITIAL_ADMIN_PASSWORD IRIS_SECRET_KEY IRIS_ADMIN_PASSWORD IRIS_DB_PASSWORD MISP_DB_PASSWORD MISP_ADMIN_PASSWORD MISP_MYSQL_ROOT_PASSWORD IRIS_SECURITY_PASSWORD_SALT ST2_AUTH_TOKEN)
 for var in "${REQUIRED_CREDS[@]}"; do
   value="$(grep -E "^${var}=" .env | cut -d= -f2- || true)"
-  if [[ -z "${value//\"/}" ]]; then
-    fail "${var} is blank in .env — that service would start with an empty password. Set it and re-run."
+  if [[ "$value" == *CHANGE_ME* || -z "${value//\"/}" ]]; then
+    fail "${var} is blank or a placeholder in .env — that service would start with an empty password. Set it and re-run."
   fi
 done
 ok "All ${#REQUIRED_CREDS[@]} required credentials set"
@@ -129,8 +136,10 @@ ok "OpenSearch CA, node, and admin certificates ready"
 
 # ── Pull images ───────────────────────────────────────────────────────────────
 step "Pulling Docker images"
+[[ $(lab_port MISP_PORT 8081) != $(lab_port PORTAL_PORT 8080) ]] || fail "MISP_PORT and PORTAL_PORT must differ"
 info "This may take several minutes on first run..."
-docker compose pull --quiet 2>&1 | grep -E "Pulled|already" | sed 's/^/    /' || true
+docker compose config --quiet
+docker compose pull --ignore-buildable || fail "Required image download failed"
 ok "Images ready"
 
 # ── Stage 1: Core infrastructure ──────────────────────────────────────────────
@@ -149,6 +158,7 @@ for i in $(seq 1 60); do
   sleep 1
 done
 echo
+[[ "$STATUS" == green || "$STATUS" == yellow ]] || fail "OpenSearch readiness timed out"
 
 # Apply index template
 info "Applying soc-logs index template..."
@@ -176,12 +186,12 @@ curl -sk -X PUT \
     }
   }' >/dev/null 2>&1 && ok "Index template applied" || warn "Index template: check manually at https://localhost:9200"
 
-docker compose up -d vector
+docker compose up -d vector zeek suricata
 ok "Vector log pipeline started"
 
 # ── Stage 2: Security tools ────────────────────────────────────────────────────
 step "Stage 2/4 — Security tools (MISP, IRIS, Velociraptor)"
-docker compose up -d misp dfir-iris velociraptor
+docker compose up -d misp dfir-iris iris-worker velociraptor
 info "Waiting 20s for services to initialise..."
 sleep 20
 ok "Security tools started"
@@ -200,7 +210,7 @@ docker exec soc-ollama ollama pull "${OLLAMA_MODEL:-llama3.2:3b}" 2>/dev/null ||
 
 docker compose up -d crewai-soc caldera ws-streamer opensearch-dashboards nginx
 sleep 10
-ok "All services started"
+info "Checking services"
 
 # ── Health check ──────────────────────────────────────────────────────────────
 step "Validating deployment"
@@ -213,10 +223,10 @@ echo
 echo -e "  ${C_BOLD}Dashboards${C_RESET}"
 echo -e "  Portal              ${C_CYAN}dashboards/index.html${C_RESET}"
 echo -e "  OpenSearch          ${C_CYAN}http://localhost:5601${C_RESET}"
-echo -e "  DFIR-IRIS           ${C_CYAN}https://localhost:8443${C_RESET}"
+echo -e "  DFIR-IRIS           ${C_CYAN}http://localhost:$(lab_port IRIS_PORT 8000)${C_RESET}"
 echo -e "  Caldera             ${C_CYAN}http://localhost:8888${C_RESET}"
 echo -e "  Velociraptor        ${C_CYAN}http://localhost:8889${C_RESET}"
-echo -e "  MISP                ${C_CYAN}http://localhost:8080${C_RESET}"
+echo -e "  MISP                ${C_CYAN}http://localhost:$(lab_port MISP_PORT 8081)${C_RESET}"
 echo -e "  AI Agents API Docs  ${C_CYAN}http://localhost:8500/docs${C_RESET}"
 echo
 echo -e "  ${C_BOLD}Next steps${C_RESET}"

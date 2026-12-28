@@ -205,7 +205,7 @@ services:
 # LAYER 4 — ELASTALERT2 DETECTION ENGINE
 # ================================================================
   elastalert2:
-    image: jertel/elastalert2:2.19.1
+    image: jertel/elastalert2:2.20.0
     container_name: soc-elastalert2
     hostname: elastalert2
     <<: *restart
@@ -225,7 +225,7 @@ services:
 # LAYER 5 — STACKSTORM SOAR
 # ================================================================
   stackstorm:
-    image: stackstorm/st2:latest
+    image: stackstorm/st2:3.8.1
     container_name: soc-stackstorm
     hostname: stackstorm
     command: ["bash", "-c", "st2ctl start && tail -f /dev/null"]
@@ -263,32 +263,67 @@ services:
 # ================================================================
 # LAYER 6 — DFIR-IRIS CASE MANAGEMENT
 # ================================================================
-  dfir-iris:
-    image: ghcr.io/dfir-iris/irisdockerproject:v2.4.9
-    container_name: soc-dfir-iris
-    hostname: dfir-iris
+  iris-broker:
     <<: *restart
-    depends_on: [iris-db]
-    ports:
-      - "${IRIS_PORT:-8443}:443"
-    environment:
-      - IRIS_SECRET_KEY=${IRIS_SECRET_KEY}
-      - IRIS_ADM_USERNAME=administrator
-      - IRIS_ADM_PASSWORD=${IRIS_ADMIN_PASSWORD}
-      - IRIS_ADM_EMAIL=${MISP_ADMIN_EMAIL}
-      - IRIS_SECURITY_REGISTRATION_ENABLE=false
-      - DB_USER=iris
-      - DB_PASS=${IRIS_DB_PASSWORD}
-      - DB_HOST=iris-db
-      - DB_PORT=5432
-      - DB_NAME=iris_db
-    volumes:
+    image: rabbitmq:3-alpine
+    networks: [soc-net]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  dfir-iris:
+    image: ghcr.io/dfir-iris/iriswebapp_app:v2.4.29
+    container_name: soc-dfir-iris
+    command: ["./iris-entrypoint.sh", "iriswebapp"]
+    depends_on:
+      iris-db: {condition: service_healthy}
+      iris-broker: {condition: service_healthy}
+    environment: &iris-env
+      DOCKERIZED: "1"
+      CELERY_BROKER: amqp://iris-broker
+      POSTGRES_SERVER: iris-db
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: iris
+      POSTGRES_PASSWORD: ${IRIS_DB_PASSWORD:?Set IRIS_DB_PASSWORD}
+      POSTGRES_ADMIN_USER: iris
+      POSTGRES_ADMIN_PASSWORD: ${IRIS_DB_PASSWORD:?Set IRIS_DB_PASSWORD}
+      POSTGRES_DB: iris_db
+      IRIS_SECRET_KEY: ${IRIS_SECRET_KEY:?Set IRIS_SECRET_KEY}
+      IRIS_SECURITY_PASSWORD_SALT: ${IRIS_SECURITY_PASSWORD_SALT:?Set IRIS_SECURITY_PASSWORD_SALT}
+      IRIS_ADM_USERNAME: ${IRIS_ADM_USERNAME:-administrator}
+      IRIS_ADM_EMAIL: ${IRIS_ADM_EMAIL:-admin@soc.lab}
+      IRIS_ADM_PASSWORD: ${IRIS_ADMIN_PASSWORD:?Set IRIS_ADMIN_PASSWORD}
+    ports: ["${IRIS_BIND_ADDRESS:-127.0.0.1}:${IRIS_PORT:-8000}:8000"]
+    networks: [soc-net]
+    volumes: &iris-volumes
       - dfir-iris-data:/home/iris/data
-    networks:
-      soc-net: { ipv4_address: 172.20.0.60 }
-    logging: *logging
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/',timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 12
+      start_period: 45s
+    <<: *restart
+
+  iris-worker:
+    image: ghcr.io/dfir-iris/iriswebapp_app:v2.4.29
+    command: ["./wait-for-iriswebapp.sh", "dfir-iris:8000", "./iris-entrypoint.sh", "iris-worker"]
+    depends_on:
+      dfir-iris: {condition: service_healthy}
+    environment:
+      <<: *iris-env
+      IRIS_WORKER: "1"
+    networks: [soc-net]
+    volumes: *iris-volumes
+    <<: *restart
 
   iris-db:
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "iris", "-d", "iris_db"]
+      interval: 10s
+      retries: 10
     image: postgres:16-alpine
     container_name: soc-iris-db
     environment:
@@ -444,7 +479,7 @@ services:
       - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2:3b}
       - OPENSEARCH_URL=http://opensearch-node1:9200
       - OPENSEARCH_PASSWORD=${OPENSEARCH_INITIAL_ADMIN_PASSWORD}
-      - IRIS_URL=https://dfir-iris:443
+      - IRIS_URL=http://dfir-iris:8000
       - MISP_URL=http://misp:80
       - MISP_KEY=${MISP_ADMIN_PASSWORD}
       - ST2_URL=http://stackstorm:9101

@@ -903,8 +903,8 @@ These scenarios are for authorised lab testing and detection validation only.
 |---|---|
 | OpenSearch API | `http://127.0.0.1:9200` |
 | OpenSearch Dashboards | `http://127.0.0.1:5601` |
-| DFIR-IRIS | `https://127.0.0.1:8443` |
-| MISP | `http://127.0.0.1:8080` |
+| DFIR-IRIS | `http://127.0.0.1:8000` |
+| MISP | `http://127.0.0.1:8081` |
 | Velociraptor | `https://127.0.0.1:8889` |
 | MITRE Caldera | `http://127.0.0.1:8888` |
 | StackStorm | `http://127.0.0.1:9101` |
