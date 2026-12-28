@@ -68,7 +68,7 @@ jobs:
 
       - name: Validate docker-compose
         run: |
-          docker compose config --quiet && echo "  ✅ docker-compose.yml valid"
+          docker compose --env-file .env.example config --quiet && echo "  ✅ docker-compose.yml valid"
 
       - name: Validate Vector config
         run: |

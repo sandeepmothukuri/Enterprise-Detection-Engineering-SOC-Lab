@@ -197,10 +197,9 @@ sleep 20
 ok "Security tools started"
 
 # ── Stage 3: SOAR + Detection ─────────────────────────────────────────────────
-step "Stage 3/4 — SOAR + Detection (StackStorm, ElastAlert2)"
-docker compose up -d stackstorm elastalert2
-sleep 15
-ok "SOAR + detection engine started"
+step "Stage 3/4 — Detection (ElastAlert2)"
+docker compose up -d elastalert2
+warn "StackStorm requires a configured deployment image. See README before enabling SOAR."
 
 # ── Stage 4: AI + Simulation ──────────────────────────────────────────────────
 step "Stage 4/4 — AI agents + Attack simulation (Ollama, CrewAI, Caldera)"
@@ -218,14 +217,14 @@ bash health-check.sh
 
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo
-echo -e "${C_BOLD}${C_GREEN}  SOC Lab v2.0 is ready!${C_RESET}"
+echo -e "${C_BOLD}${C_GREEN}  Core lab checks passed. Optional integrations require separate verification.${C_RESET}"
 echo
 echo -e "  ${C_BOLD}Dashboards${C_RESET}"
 echo -e "  Portal              ${C_CYAN}dashboards/index.html${C_RESET}"
 echo -e "  OpenSearch          ${C_CYAN}http://localhost:5601${C_RESET}"
 echo -e "  DFIR-IRIS           ${C_CYAN}http://localhost:$(lab_port IRIS_PORT 8000)${C_RESET}"
 echo -e "  Caldera             ${C_CYAN}http://localhost:8888${C_RESET}"
-echo -e "  Velociraptor        ${C_CYAN}http://localhost:8889${C_RESET}"
+echo -e "  Velociraptor        ${C_CYAN}https://localhost:8889${C_RESET}"
 echo -e "  MISP                ${C_CYAN}http://localhost:$(lab_port MISP_PORT 8081)${C_RESET}"
 echo -e "  AI Agents API Docs  ${C_CYAN}http://localhost:8500/docs${C_RESET}"
 echo

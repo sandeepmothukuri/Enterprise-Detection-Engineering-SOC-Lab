@@ -225,15 +225,18 @@ services:
 # LAYER 5 — STACKSTORM SOAR
 # ================================================================
   stackstorm:
-    image: stackstorm/st2:3.8.1
+    profiles: ["soar"]
+    # A configured deployment image must run its own foreground services.
+    image: ${ST2_IMAGE:-local/stackstorm-configured:latest}
     container_name: soc-stackstorm
     hostname: stackstorm
-    command: ["bash", "-c", "st2ctl start && tail -f /dev/null"]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import http.client as h; c=h.HTTPConnection('127.0.0.1',9101,timeout=4); c.request('GET','/v1/actions'); r=c.getresponse(); raise SystemExit(r.status not in (200,401,403))"]
     <<: *restart
     depends_on: [st-mongo, st-rabbitmq]
     ports:
-      - "${ST2_API_PORT:-9101}:9101"
-      - "${ST2_AUTH_PORT:-9102}:9102"
+      - "127.0.0.1:${ST2_API_PORT:-9101}:9101"
+      - "127.0.0.1:${ST2_AUTH_PORT:-9102}:9102"
     environment:
       - ST2_AUTH_TOKEN=${ST2_AUTH_TOKEN}
       - MONGO_HOST=st-mongo
@@ -247,6 +250,7 @@ services:
     logging: *logging
 
   st-mongo:
+    profiles: ["soar"]
     image: mongo:7.0
     container_name: soc-st-mongo
     volumes: [st-db:/data/db]
@@ -254,6 +258,7 @@ services:
       soc-net: { ipv4_address: 172.20.0.51 }
 
   st-rabbitmq:
+    profiles: ["soar"]
     image: rabbitmq:3-alpine
     container_name: soc-st-rabbitmq
     volumes: [st-mq:/var/lib/rabbitmq]
