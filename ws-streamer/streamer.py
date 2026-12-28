@@ -38,8 +38,9 @@ def get_os_client() -> OpenSearch:
     return OpenSearch(
         hosts=[{"host": OS_HOST, "port": OS_PORT}],
         http_auth=(OS_USER, OS_PASS),
-        use_ssl=False,
-        verify_certs=False,
+        use_ssl=True,
+        verify_certs=True,
+        ca_certs=os.getenv("OPENSEARCH_CA_CERT"),
         retry_on_timeout=True,
     )
 
@@ -102,7 +103,7 @@ async def broadcast(message: str):
             await ws.send(message)
         except websockets.exceptions.ConnectionClosed:
             dead.add(ws)
-    CLIENTS -= dead
+    CLIENTS.difference_update(dead)
 
 
 async def poll_loop():
